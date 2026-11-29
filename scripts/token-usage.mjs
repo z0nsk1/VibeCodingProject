@@ -46,7 +46,11 @@ for (const file of findLogs(logsDir)) {
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
     if (!line.trim()) continue;
     let e;
-    try { e = JSON.parse(line); } catch { continue; }
+    try {
+      e = JSON.parse(line);
+    } catch {
+      continue;
+    }
     const usage = e.type === 'assistant' && e.message?.usage;
     if (!usage) continue;
     const key = `${e.message.id ?? ''}:${e.requestId ?? e.uuid}`;
@@ -74,7 +78,14 @@ const row = (label, t) => ({
 
 const rows = [...sessions.entries()]
   .sort((a, b) => String(a[1].start).localeCompare(String(b[1].start)))
-  .map(([id, s]) => row(`${String(s.start ?? '').slice(0, 16).replace('T', ' ')} ${id.slice(0, 8)}`, s.totals));
+  .map(([id, s]) =>
+    row(
+      `${String(s.start ?? '')
+        .slice(0, 16)
+        .replace('T', ' ')} ${id.slice(0, 8)}`,
+      s.totals,
+    ),
+  );
 rows.push(row('ALL SESSIONS', total));
 
 console.log(`Token usage for ${projectRoot}\nLogs: ${logsDir}\n`);
