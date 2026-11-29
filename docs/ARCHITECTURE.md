@@ -1,0 +1,116 @@
+# Architecture — Category X (working title)
+
+> Source of truth for the design. Update this file when the design changes.
+
+## 1. Architecture
+
+```
+ ┌──────────── Phone (Expo app) ────────────┐        ┌──────── Node server ────────┐
+ │ Screens ─ Zustand store ─ socket client  │◄─WSS──►│ Socket.IO gateway           │
+ │   ▲            ▲                         │        │   │                         │
+ │   └ i18n (fi/en)  AsyncStorage (session) │        │ RoomManager (in-memory Map) │
+ └──────────────────────────────────────────┘        │   └ GameRoom (state machine)│
+                 ▲                                    │        ├ timers (server clock)
+                 └──── packages/shared ───────────────┤        ├ scoring/normalize   │
+                       (types, zod event schemas,     │        └ category packs      │
+                        normalize(), score(), consts) └─────────────────────────────┘
+```
+
+**Principles**
+- **The server is the authority.** It draws categories and letters, owns the deadline, accepts or rejects submissions, and computes scores. Clients only render the state they receive and send intents.
+- **Logic is shared.** The `packages/shared` package holds the event schemas (zod), types, `normalizeAnswer()` and `scoreRound()` as pure functions. Both sides import it, and unit tests cover it.
+- **Clocks stay in sync.** The server sends `roundEndsAt` (epoch ms) plus its `serverNow`. The client computes the offset and counts down locally. The server accepts submissions until `roundEndsAt + 500ms` to absorb network latency.
+- **No database in v1.** Rooms live in memory and expire after 30 min idle. Category packs are JSON files in the repo. Redis or Postgres can come later if needed.
+- **Reconnects are handled.** On join, each client gets a `playerId` + `sessionToken` saved in AsyncStorage. A player who drops can rejoin within 60 s and keeps their score.
+
+### Game state machine (per room)
+`LOBBY → ROUND_COUNTDOWN (3s) → ANSWERING (N s) → REVIEW (veto, ~15s) → ROUND_RESULTS (5s) → next round … → GAME_OVER → LOBBY`
+
+- **LOBBY:** the host creates a room and gets a 4-letter code (plus a QR code). The host sets the language (fi/en), the number of rounds (default 10), the answer time (default 15 s, range 5–60) and the veto on/off setting. Joining is allowed for 2–20 players.
+- **ANSWERING:** each player submits one answer, and can resubmit until the deadline (the last one counts). Players with no answer score 0.
+- **REVIEW:** everyone sees the grouped answers. Each player can flag answers other than their own. An answer is rejected if more than 50% of the other connected players flag it. The phase ends early when everyone presses "done".
+- **Scoring:** an answer counts as valid if it is non-empty, starts with the letter after normalization, and wasn't vetoed. Valid answers whose normalized form appears exactly once earn 1 point. Duplicates score 0 for every player who gave them.
+
+### Answer normalization (shared, unit-tested)
+1. Trim and collapse whitespace, then lowercase with the correct locale (`fi` / `en`).
+2. Strip punctuation and leading articles ("the ", "a ", "an " for en).
+3. Compare with diacritics folded, but keep `ä`, `ö` and `å` distinct in Finnish.
+4. Check the starting letter against the raw first letter (Ä ≠ A in fi).
+5. Optional v1.1: Levenshtein ≤ 1 for words of 6+ characters, so typos still count as the same answer.
+
+### Socket.IO events (zod-validated on both sides)
+| Client → Server | Server → Client |
+|---|---|
+| `room:create {name, lang}` | `room:state {room snapshot}` (full state, sent on every change) |
+| `room:join {code, name, sessionToken?}` | `room:joined {playerId, sessionToken}` |
+| `room:settings {…}` (host only) | `round:start {category, letter, roundEndsAt, serverNow}` |
+| `game:start` (host only) | `review:start {groups[], reviewEndsAt}` |
+| `answer:submit {roundId, text}` | `round:results {perPlayer[], totals}` |
+| `review:flag {roundId, answerKey}` / `review:done` | `error {code, message}` |
+| `room:leave`, `room:kick {playerId}` (host only) | |
+
+Sending a full-state snapshot after each change is simpler and more robust than sending diffs. With 20 players the payload stays small.
+
+### Category & letter data
+- `server/data/categories.fi.json` and `categories.en.json` each hold 300+ original categories (`{id, text, difficulty}`).
+- Letter pools are defined in `shared/constants.ts`:
+  - **fi:** A B D E H I J K L M N O P R S T U V Y Ä Ö (no C, Q, W, X, Z, Å)
+  - **en:** A–Z without Q, U, V, X, Y, Z
+- The server avoids repeating a category within a game and the same letter twice in a row.
+
+---
+
+## 2. Directory structure (npm workspaces monorepo)
+
+```
+VibeCodingProject/
+├─ package.json              # workspaces: apps/*, packages/*
+├─ tsconfig.base.json
+├─ .eslintrc / .prettierrc
+├─ CLAUDE.md                 # project rules for AI sessions (see prompt 0)
+├─ docs/
+│  ├─ GAME_RULES.md
+│  ├─ ARCHITECTURE.md        # this plan, kept up to date
+│  └─ prompts/               # the prompt sequence below, one file each
+├─ packages/
+│  └─ shared/
+│     ├─ src/
+│     │  ├─ types.ts          # Room, Player, Round, Phase, Settings
+│     │  ├─ events.ts         # zod schemas + event name constants
+│     │  ├─ constants.ts      # letter pools, limits (MAX_PLAYERS=20), timings
+│     │  ├─ normalize.ts      # normalizeAnswer(), startsWithLetter()
+│     │  └─ scoring.ts        # groupAnswers(), applyVetoes(), scoreRound()
+│     └─ test/                # vitest unit tests
+├─ apps/
+│  ├─ server/
+│  │  ├─ src/
+│  │  │  ├─ index.ts          # http + socket.io bootstrap, /health
+│  │  │  ├─ RoomManager.ts    # create/find/expire rooms, code generation
+│  │  │  ├─ GameRoom.ts       # state machine, timers, snapshot()
+│  │  │  ├─ handlers.ts       # socket event → GameRoom method, validation
+│  │  │  └─ categories.ts     # load packs, draw without repeats
+│  │  ├─ data/categories.{fi,en}.json
+│  │  ├─ test/                # GameRoom tests with fake timers, socket integration test
+│  │  └─ Dockerfile
+│  └─ mobile/                 # Expo (expo-router)
+│     ├─ app/
+│     │  ├─ index.tsx         # Home: name, Create / Join
+│     │  ├─ join.tsx          # enter code / scan QR
+│     │  └─ room/[code]/
+│     │     ├─ lobby.tsx
+│     │     ├─ play.tsx       # category, letter, countdown, input
+│     │     ├─ review.tsx     # grouped answers + flag buttons
+│     │     ├─ results.tsx    # round + total scores
+│     │     └─ final.tsx      # podium, play again
+│     ├─ src/
+│     │  ├─ net/socket.ts     # singleton client, reconnect, clock offset
+│     │  ├─ store/gameStore.ts# Zustand: room snapshot, me, connection status
+│     │  ├─ i18n/{fi,en}.json + index.ts
+│     │  ├─ components/       # Timer, LetterTile, PlayerList, ScoreRow, Button
+│     │  └─ theme/            # colors, typography (original design)
+│     ├─ assets/              # original icon, splash, sounds
+│     ├─ app.config.ts        # reads SERVER_URL from env
+│     └─ eas.json
+```
+
+**Stack:** Expo SDK (latest stable), expo-router, TypeScript strict, Zustand, socket.io-client, zod, i18next, react-native-qrcode-svg, expo-camera (QR scan), expo-haptics, expo-av (sounds). The server uses Node 22, socket.io, tsx for dev, vitest, and deploys to Fly.io or Render via Docker.
