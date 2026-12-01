@@ -1,0 +1,77 @@
+[
+  {
+    "id": "en-001",
+    "text": "An animal",
+    "difficulty": 1
+  },
+  {
+    "id": "en-002",
+    "text": "Food or drink",
+    "difficulty": 1
+  },
+  {
+    "id": "en-003",
+    "text": "A city",
+    "difficulty": 1
+  },
+  {
+    "id": "en-004",
+    "text": "Something in a kitchen",
+    "difficulty": 1
+  },
+  {
+    "id": "en-005",
+    "text": "A job",
+    "difficulty": 1
+  },
+  {
+    "id": "en-006",
+    "text": "A sport",
+    "difficulty": 1
+  },
+  {
+    "id": "en-007",
+    "text": "A plant or flower",
+    "difficulty": 1
+  },
+  {
+    "id": "en-008",
+    "text": "An item of clothing",
+    "difficulty": 1
+  },
+  {
+    "id": "en-009",
+    "text": "Something sold at a gas station",
+    "difficulty": 1
+  },
+  {
+    "id": "en-010",
+    "text": "A country",
+    "difficulty": 1
+  },
+  {
+    "id": "en-011",
+    "text": "A name for a pet",
+    "difficulty": 1
+  },
+  {
+    "id": "en-012",
+    "text": "Something soft",
+    "difficulty": 1
+  },
+  {
+    "id": "en-013",
+    "text": "A vehicle",
+    "difficulty": 1
+  },
+  {
+    "id": "en-014",
+    "text": "A hobby",
+    "difficulty": 1
+  },
+  {
+    "id": "en-015",
+    "text": "Something you see at the beach",
+    "difficulty": 1
+  }
+]

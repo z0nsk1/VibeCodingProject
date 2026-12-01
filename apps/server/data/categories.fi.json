@@ -1,0 +1,77 @@
+[
+  {
+    "id": "fi-001",
+    "text": "Eläin",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-002",
+    "text": "Ruoka tai juoma",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-003",
+    "text": "Suomalainen kaupunki tai kunta",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-004",
+    "text": "Jotain mitä löytyy keittiöstä",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-005",
+    "text": "Ammatti",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-006",
+    "text": "Urheilulaji",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-007",
+    "text": "Kasvi tai kukka",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-008",
+    "text": "Vaatekappale",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-009",
+    "text": "Asia jonka voi ostaa kioskilta",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-010",
+    "text": "Maa tai valtio",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-011",
+    "text": "Lempinimi lemmikille",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-012",
+    "text": "Jotain mikä on pehmeää",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-013",
+    "text": "Kulkuneuvo",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-014",
+    "text": "Harrastus",
+    "difficulty": 1
+  },
+  {
+    "id": "fi-015",
+    "text": "Asia joka liittyy kesään",
+    "difficulty": 1
+  }
+]

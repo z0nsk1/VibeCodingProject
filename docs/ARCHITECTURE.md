@@ -33,6 +33,15 @@
 - **REVIEW:** everyone sees the grouped answers. Each player can flag answers other than their own. An answer is rejected if more than 50% of the other connected players flag it. The phase ends early when everyone presses "done".
 - **Scoring:** an answer counts as valid if it is non-empty, starts with the letter after normalization, and wasn't vetoed. Valid answers whose normalized form appears exactly once earn 1 point. Duplicates score 0 for every player who gave them.
 
+**Engine details** (`apps/server/src/GameRoom.ts`):
+
+- **Joining:** new players can only join in the LOBBY. Rejoining with a `sessionToken` works in any phase.
+- **Countdown:** the category and letter stay hidden from snapshots during ROUND_COUNTDOWN, so nobody gets a head start.
+- **Review skipped:** REVIEW is skipped when veto is off or nobody answered.
+- **Disconnects:** a disconnected player keeps their seat for 60 s while the game keeps running, then is removed. If the host is removed, the next connected player becomes host. If fewer than 2 players remain during a game, it jumps to GAME_OVER.
+- **Restart:** `game:restart` (host, from GAME_OVER) returns to the LOBBY with the same players and resets scores.
+- **Room cleanup:** RoomManager deletes a room as soon as it's empty, and sweeps out rooms idle for 30 min every minute.
+
 ### Answer normalization (shared, unit-tested)
 
 1. Trim and collapse whitespace, then lowercase with the correct locale (`fi` / `en`).
